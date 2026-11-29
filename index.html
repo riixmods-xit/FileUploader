@@ -1,345 +1,580 @@
+<!-- ============================================================
+     FILE — index.html (CONSOLE)
+     Deploy: https://adminv99.vercel.app  (atau subdomain lain)
+     API server: https://ai.riixgetapis.vercel.app/v1/
+     ============================================================ -->
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>RiiX Uploader</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RiiX AI Gateway — Console</title>
 <style>
-  :root {
-    --blue: #2563eb;
-    --blue-dark: #1d4ed8;
-    --blue-light: #60a5fa;
-    --ink: #0a0a0a;
-    --paper: #f5f5f5;
-    --white: #ffffff;
-    --yellow: #facc15;
-    --red: #ef4444;
-    --green: #22c55e;
+  :root{
+    --bg:#07030d;--panel:#14082a;--panel2:#1c0b38;--line:#38185f;
+    --neon:#b026ff;--neon2:#e05cff;--cyan:#00f0ff;
+    --txt:#e8d9ff;--dim:#8a6fb0;
+    --ok:#00ff9d;--warn:#ff3d81;--amber:#ffb02e;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { height: 100%; }
-  body {
-    font-family: 'Courier New', ui-monospace, monospace;
-    background: var(--blue);
-    background-image:
-      linear-gradient(0deg, rgba(0,0,0,0.06) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(0,0,0,0.06) 1px, transparent 1px);
-    background-size: 24px 24px;
-    color: var(--ink);
-    min-height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 24px;
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    background:radial-gradient(circle at 0% 0%, #240646 0%, transparent 45%),
+               radial-gradient(circle at 100% 100%, #160428 0%, transparent 40%),
+               var(--bg);
+    color:var(--txt);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;
   }
-  .shell {
-    width: 100%;
-    max-width: 620px;
+  body::before{
+    content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:repeating-linear-gradient(0deg,rgba(176,38,255,.04) 0px,rgba(176,38,255,.04) 1px,transparent 1px,transparent 3px);
   }
-  .brand {
-    display: inline-block;
-    background: var(--yellow);
-    color: var(--ink);
-    border: 4px solid var(--ink);
-    box-shadow: 6px 6px 0 var(--ink);
-    padding: 10px 18px;
-    font-weight: 900;
-    font-size: 22px;
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    transform: rotate(-1.5deg);
-    margin-bottom: 28px;
+  .shell{position:relative;z-index:1;max-width:1240px;margin:0 auto;padding:20px}
+  header{
+    display:flex;align-items:center;justify-content:space-between;
+    gap:14px;flex-wrap:wrap;margin-bottom:20px;
+    padding-bottom:16px;border-bottom:1px solid var(--line);
   }
-  .card {
-    background: var(--white);
-    border: 4px solid var(--ink);
-    box-shadow: 10px 10px 0 var(--ink);
-    padding: 28px;
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{
+    width:44px;height:44px;border-radius:12px;
+    background:linear-gradient(135deg,var(--neon),var(--cyan));
+    display:grid;place-items:center;font-weight:900;color:#07030d;font-size:20px;
+    box-shadow:0 0 26px rgba(176,38,255,.6);
   }
-  h1 {
-    font-size: 26px;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    border-bottom: 4px solid var(--ink);
-    padding-bottom: 10px;
-    margin-bottom: 20px;
+  .brand h1{font-size:19px;letter-spacing:.3px}
+  .brand h1 span{color:var(--neon2);text-shadow:0 0 14px var(--neon)}
+  .brand p{font-size:10px;letter-spacing:2px;color:var(--dim);text-transform:uppercase}
+  .admin-badge{
+    display:inline-flex;align-items:center;gap:6px;
+    font-size:10px;letter-spacing:1.5px;text-transform:uppercase;
+    padding:6px 12px;border-radius:20px;
+    color:var(--amber);border:1px solid rgba(255,176,46,.35);
+    background:rgba(255,176,46,.06);
   }
-  .drop {
-    border: 4px dashed var(--ink);
-    background: var(--paper);
-    padding: 34px 20px;
-    text-align: center;
-    cursor: pointer;
-    transition: background 0.12s ease, transform 0.12s ease;
-    position: relative;
+
+  .endpoint-box{
+    background:linear-gradient(135deg,rgba(0,240,255,.08),rgba(176,38,255,.08));
+    border:1px solid rgba(0,240,255,.3);
+    border-radius:14px;padding:16px 18px;margin-bottom:20px;
   }
-  .drop:hover, .drop.drag {
-    background: var(--blue-light);
-    transform: translate(-2px, -2px);
-    box-shadow: 4px 4px 0 var(--ink);
+  .endpoint-box h3{
+    font-size:11px;letter-spacing:1.5px;text-transform:uppercase;
+    color:var(--cyan);margin-bottom:10px;
   }
-  .drop .big {
-    font-size: 40px;
-    font-weight: 900;
-    line-height: 1;
-    color: var(--blue-dark);
+  .endpoint-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+  .endpoint-row:last-child{margin-bottom:0}
+  .endpoint-row .lbl{
+    font-size:10px;letter-spacing:1px;text-transform:uppercase;
+    color:var(--dim);min-width:80px;
   }
-  .drop .small {
-    margin-top: 8px;
-    font-size: 13px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 1px;
+  .endpoint-row code{
+    flex:1;min-width:180px;
+    background:rgba(0,0,0,.5);border:1px solid var(--line);
+    padding:8px 12px;border-radius:7px;
+    font-family:'Consolas',monospace;font-size:11.5px;
+    color:var(--cyan);word-break:break-all;
   }
-  .drop input[type="file"] { display: none; }
-  .hint {
-    margin-top: 12px;
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--ink);
-    opacity: 0.7;
+  .endpoint-row .copy-btn{
+    background:var(--neon);border:none;color:#07030d;
+    font-weight:800;font-size:10px;padding:7px 12px;
+    border-radius:6px;cursor:pointer;transition:.2s;
   }
-  .field { margin-top: 18px; }
-  label {
-    display: block;
-    font-size: 12px;
-    font-weight: 900;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    margin-bottom: 6px;
+  .endpoint-row .copy-btn:hover{filter:brightness(1.15)}
+  .endpoint-row .copy-btn.copied{background:var(--ok)}
+
+  .stats{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+    gap:12px;margin-bottom:20px;
   }
-  input[type="text"] {
-    width: 100%;
-    border: 4px solid var(--ink);
-    background: var(--white);
-    padding: 12px 14px;
-    font-family: inherit;
-    font-size: 14px;
-    font-weight: 700;
-    outline: none;
-    box-shadow: 4px 4px 0 var(--ink);
+  .stat{
+    background:linear-gradient(160deg,var(--panel2),var(--panel));
+    border:1px solid var(--line);border-radius:12px;
+    padding:16px;position:relative;overflow:hidden;
   }
-  input[type="text"]:focus { background: #eff6ff; }
-  .btn {
-    display: inline-block;
-    width: 100%;
-    margin-top: 22px;
-    border: 4px solid var(--ink);
-    background: var(--blue);
-    color: var(--white);
-    font-family: inherit;
-    font-size: 16px;
-    font-weight: 900;
-    text-transform: uppercase;
-    letter-spacing: 2px;
-    padding: 14px;
-    cursor: pointer;
-    box-shadow: 6px 6px 0 var(--ink);
-    transition: transform 0.1s ease, box-shadow 0.1s ease;
+  .stat::after{
+    content:'';position:absolute;top:0;right:0;width:60px;height:60px;
+    background:radial-gradient(circle,rgba(176,38,255,.3),transparent 70%);
   }
-  .btn:hover:not(:disabled) { transform: translate(-2px,-2px); box-shadow: 8px 8px 0 var(--ink); }
-  .btn:active:not(:disabled) { transform: translate(4px,4px); box-shadow: 2px 2px 0 var(--ink); }
-  .btn:disabled { background: #94a3b8; cursor: not-allowed; }
-  .status {
-    margin-top: 18px;
-    border: 4px solid var(--ink);
-    background: var(--yellow);
-    padding: 12px 14px;
-    font-size: 13px;
-    font-weight: 800;
-    display: none;
-    word-break: break-all;
+  .stat .lbl{font-size:9.5px;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim);margin-bottom:6px}
+  .stat .val{font-size:26px;font-weight:800}
+  .stat .val.neon{color:var(--neon2);text-shadow:0 0 16px rgba(224,92,255,.6)}
+  .stat .val.cyan{color:var(--cyan);text-shadow:0 0 16px rgba(0,240,255,.5)}
+  .stat .val.ok{color:var(--ok)}
+
+  .panel{
+    background:linear-gradient(160deg,var(--panel2),var(--panel));
+    border:1px solid var(--line);border-radius:14px;
+    padding:18px;margin-bottom:16px;
   }
-  .status.show { display: block; }
-  .status.err { background: var(--red); color: var(--white); }
-  .status.ok { background: var(--green); color: var(--white); }
-  .status a { color: inherit; font-weight: 900; }
-  .link {
-    margin-top: 14px;
-    font-size: 13px;
-    font-weight: 700;
+  .panel-head{
+    display:flex;align-items:center;justify-content:space-between;
+    gap:12px;flex-wrap:wrap;margin-bottom:14px;
   }
-  .link a { color: var(--blue-dark); }
-  .progress {
-    margin-top: 12px;
-    height: 18px;
-    border: 4px solid var(--ink);
-    background: var(--paper);
-    display: none;
+  .panel-head h2{font-size:14px;letter-spacing:.3px;display:flex;align-items:center;gap:8px}
+  .panel-head h2 .count{
+    font-size:10px;padding:2px 9px;border-radius:20px;
+    background:rgba(0,240,255,.15);color:var(--cyan);
+    border:1px solid rgba(0,240,255,.3);font-weight:700;
   }
-  .progress.show { display: block; }
-  .bar {
-    height: 100%;
-    width: 0%;
-    background: repeating-linear-gradient(45deg, var(--blue), var(--blue) 10px, var(--blue-light) 10px, var(--blue-light) 20px);
-    transition: width 0.15s ease;
+
+  .gen-form{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px;margin-bottom:14px}
+  .gen-form input,.gen-form select{
+    background:var(--bg);border:1px solid var(--line);
+    color:var(--txt);padding:10px 12px;border-radius:9px;
+    font-size:11.5px;outline:none;
   }
-  footer {
-    margin-top: 26px;
-    text-align: center;
-    font-size: 11px;
-    font-weight: 900;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    color: var(--ink);
+  .gen-form input:focus,.gen-form select:focus{
+    border-color:var(--neon);box-shadow:0 0 0 3px rgba(176,38,255,.18);
+  }
+  .gen-form input::placeholder{color:#5e4a80}
+  .gen-form select option{background:var(--panel2);color:var(--txt)}
+
+  .btn{
+    background:linear-gradient(135deg,var(--neon),var(--neon2));
+    border:none;color:#07030d;font-weight:800;font-size:11.5px;
+    padding:10px 18px;border-radius:9px;cursor:pointer;
+    letter-spacing:.5px;box-shadow:0 0 18px rgba(176,38,255,.4);
+    transition:.2s;display:inline-flex;align-items:center;gap:6px;
+    white-space:nowrap;
+  }
+  .btn:hover{filter:brightness(1.15)}
+  .btn:disabled{opacity:.4;cursor:not-allowed;box-shadow:none}
+  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--txt);box-shadow:none}
+  .btn.ghost:hover{border-color:var(--neon)}
+  .btn.danger{background:linear-gradient(135deg,#ff3d81,#b026ff)}
+  .btn.ok{background:linear-gradient(135deg,var(--ok),var(--cyan))}
+  .btn.sm{font-size:10.5px;padding:6px 11px;border-radius:7px}
+
+  .key-table{width:100%;border-collapse:collapse;font-size:11px}
+  .key-table thead th{
+    text-align:left;padding:10px 12px;font-size:9px;
+    letter-spacing:1.5px;text-transform:uppercase;
+    color:var(--dim);border-bottom:1px solid var(--line);
+    background:rgba(176,38,255,.05);
+  }
+  .key-table tbody td{padding:11px 12px;border-bottom:1px solid rgba(56,24,95,.5)}
+  .key-table tbody tr:hover{background:rgba(176,38,255,.06)}
+  .key-table tbody tr:last-child td{border-bottom:none}
+  .key-table code{
+    font-family:'Consolas',monospace;font-size:10.5px;
+    color:var(--cyan);font-weight:700;
+    word-break:break-all;max-width:250px;display:inline-block;
+  }
+  .key-table .mono{font-family:'Consolas',monospace;font-size:10.5px}
+  .badge{
+    display:inline-block;font-size:9px;padding:2px 8px;
+    border-radius:20px;border:1px solid;letter-spacing:.5px;font-weight:700;
+  }
+  .badge.ok{color:var(--ok);border-color:rgba(0,255,157,.4);background:rgba(0,255,157,.08)}
+  .badge.warn{color:var(--warn);border-color:rgba(255,61,129,.4);background:rgba(255,61,129,.08)}
+  .badge.amber{color:var(--amber);border-color:rgba(255,176,46,.4);background:rgba(255,176,46,.08)}
+  .badge.cyan{color:var(--cyan);border-color:rgba(0,240,255,.4);background:rgba(0,240,255,.08)}
+  .key-actions{display:flex;gap:5px;flex-wrap:wrap}
+  .key-actions button{
+    background:transparent;border:1px solid var(--line);
+    color:var(--txt);font-size:10px;padding:4px 9px;
+    border-radius:6px;cursor:pointer;transition:.2s;
+  }
+  .key-actions button:hover{border-color:var(--neon);background:rgba(176,38,255,.1)}
+  .key-actions button.danger:hover{border-color:var(--warn);background:rgba(255,61,129,.1);color:var(--warn)}
+  .key-actions button.ok:hover{border-color:var(--ok);background:rgba(0,255,157,.1);color:var(--ok)}
+
+  .test-area{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .test-area textarea{
+    background:var(--bg);border:1px solid var(--line);
+    color:var(--txt);padding:11px 13px;border-radius:9px;
+    font-size:12px;font-family:'Consolas',monospace;
+    outline:none;resize:vertical;min-height:100px;line-height:1.5;
+  }
+  .test-area textarea:focus{border-color:var(--neon)}
+  .test-area .test-output{
+    background:rgba(0,0,0,.4);border:1px solid var(--line);
+    border-radius:9px;padding:11px 13px;
+    font-family:'Consolas',monospace;font-size:11px;
+    color:var(--cyan);line-height:1.5;
+    max-height:200px;overflow:auto;white-space:pre-wrap;word-break:break-word;
+  }
+  .test-controls{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+  .test-controls select,.test-controls input{
+    background:var(--bg);border:1px solid var(--line);
+    color:var(--txt);padding:8px 11px;border-radius:8px;
+    font-size:11px;outline:none;
+  }
+  .test-controls select{flex:1;min-width:200px}
+
+  .code-block{
+    background:rgba(0,0,0,.5);border:1px solid var(--line);
+    border-radius:9px;padding:12px;margin-bottom:8px;
+    font-family:'Consolas',monospace;font-size:11px;
+    color:var(--cyan);line-height:1.6;
+    white-space:pre;overflow-x:auto;
+  }
+  .code-block .k{color:var(--neon2)}
+  .code-block .s{color:var(--ok)}
+  .code-block .c{color:var(--dim)}
+
+  #toast{
+    position:fixed;bottom:24px;left:50%;
+    transform:translateX(-50%) translateY(140px);
+    background:var(--panel2);border:1px solid var(--neon);
+    color:var(--txt);padding:12px 22px;border-radius:12px;
+    font-size:12.5px;z-index:9999;
+    box-shadow:0 0 30px rgba(176,38,255,.5);
+    transition:.35s;max-width:90vw;text-align:center;
+  }
+  #toast.show{transform:translateX(-50%) translateY(0)}
+  #toast.ok{border-color:var(--ok)}
+  #toast.warn{border-color:var(--warn)}
+
+  @media(max-width:768px){
+    .shell{padding:14px}
+    .gen-form{grid-template-columns:1fr}
+    .test-area{grid-template-columns:1fr}
+    .key-table{font-size:10px}
+    .key-table thead th:nth-child(4),
+    .key-table tbody td:nth-child(4){display:none}
+    .endpoint-row .lbl{min-width:100%;margin-bottom:4px}
   }
 </style>
 </head>
 <body>
-  <div class="shell">
-    <div class="brand">RiiX Uploader</div>
-    <div class="card">
-      <h1>Upload File</h1>
+<div class="shell">
 
-      <div class="drop" id="drop">
-        <input type="file" id="file" />
-        <div class="big">[ + ]</div>
-        <div class="small">Select your files</div>
-        <div class="hint">apk · zip · 7z · txt · json · dll</div>
+  <header>
+    <div class="brand">
+      <div class="logo">R</div>
+      <div>
+        <h1>RiiX <span>AI Gateway</span></h1>
+        <p>Key Manager · OpenAI Compatible</p>
       </div>
-
-      <div class="field">
-        <label for="custom">Custom name (optional)</label>
-        <input type="text" id="custom" placeholder="NamaCustom" maxlength="64" />
-      </div>
-
-      <button class="btn" id="upload" disabled>Upload</button>
-
-      <div class="progress" id="progress"><div class="bar" id="bar"></div></div>
-      <div class="status" id="status"></div>
-
-      <div class="link" id="result"></div>
     </div>
-    <footer>RiiX Uploader · Neubrutalist Blue</footer>
+    <span class="admin-badge">🔐 Admin Console</span>
+  </header>
+
+  <div class="endpoint-box">
+    <h3>📡 Endpoint — kompatibel OpenAI</h3>
+    <div class="endpoint-row">
+      <span class="lbl">Base URL</span>
+      <code id="baseUrl">https://ai.riixgetapis.vercel.app/v1</code>
+      <button class="copy-btn" data-copy="baseUrl">COPY</button>
+    </div>
+    <div class="endpoint-row">
+      <span class="lbl">Chat</span>
+      <code id="chatUrl">https://ai.riixgetapis.vercel.app/v1/chat/completions</code>
+      <button class="copy-btn" data-copy="chatUrl">COPY</button>
+    </div>
+    <div class="endpoint-row">
+      <span class="lbl">Models</span>
+      <code id="modelsUrl">https://ai.riixgetapis.vercel.app/v1/models</code>
+      <button class="copy-btn" data-copy="modelsUrl">COPY</button>
+    </div>
   </div>
 
+  <div class="stats">
+    <div class="stat"><div class="lbl">Total Key</div><div class="val neon" id="sTotal">0</div></div>
+    <div class="stat"><div class="lbl">Aktif</div><div class="val ok" id="sActive">0</div></div>
+    <div class="stat"><div class="lbl">Request</div><div class="val cyan" id="sReqs">0</div></div>
+    <div class="stat"><div class="lbl">Tokens</div><div class="val" id="sTokens">0</div></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <h2>🔑 Generate API Key <span class="count">format riix_sk_</span></h2>
+    </div>
+    <div class="gen-form">
+      <input id="keyLabel" placeholder="Label — mis. user-01 / app-mobile">
+      <select id="keyModel">
+        <option value="*">Semua model (default)</option>
+        <option value="qwen2.5-0.5b">qwen2.5-0.5b</option>
+        <option value="qwen2.5-1.5b">qwen2.5-1.5b</option>
+        <option value="llama-3.2-1b">llama-3.2-1b</option>
+        <option value="llama-3.2-3b">llama-3.2-3b</option>
+      </select>
+      <select id="keyLimit">
+        <option value="100">100 req/hari</option>
+        <option value="1000" selected>1000 req/hari</option>
+        <option value="5000">5000 req/hari</option>
+        <option value="999999">Unlimited</option>
+      </select>
+      <button class="btn" id="btnGen">⚡ Generate</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <h2>📋 API Keys <span class="count" id="keyCount">0</span></h2>
+      <button class="btn ghost sm" id="btnRefresh">🔄 Refresh</button>
+    </div>
+    <table class="key-table">
+      <thead>
+        <tr>
+          <th>Label</th><th>Key</th><th>Model</th>
+          <th>Limit</th><th>Pakai</th><th>Status</th><th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody id="keyBody">
+        <tr><td colspan="7" style="text-align:center;padding:30px;color:var(--dim)">Belum ada key. Generate di atas.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <h2>🧪 Test Endpoint <span class="count">live</span></h2>
+    </div>
+    <div class="test-controls">
+      <select id="testKey"></select>
+      <input id="testModel" placeholder="model" value="qwen2.5-0.5b" style="width:140px">
+      <button class="btn" id="btnTest">▶ Kirim</button>
+    </div>
+    <div class="test-area">
+      <textarea id="testPrompt" placeholder="Ketik prompt...">Jelaskan apa itu API dalam 2 kalimat.</textarea>
+      <div class="test-output" id="testOutput">Response muncul di sini...</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <h2>📱 Pakai di APK / App <span class="count">copy-paste</span></h2>
+    </div>
+    <div class="code-block"><span class="c">// JavaScript / React Native / Web</span>
+const res = await fetch(<span class="s">"https://ai.riixgetapis.vercel.app/v1/chat/completions"</span>, {
+  method: <span class="s">"POST"</span>,
+  headers: {
+    <span class="s">"Content-Type"</span>: <span class="s">"application/json"</span>,
+    <span class="s">"Authorization"</span>: <span class="s">"Bearer riix_sk_xxxxxxxx"</span>
+  },
+  body: JSON.stringify({
+    model: <span class="s">"qwen2.5-0.5b"</span>,
+    messages: [{ role: <span class="s">"user"</span>, content: <span class="s">"Halo"</span> }]
+  })
+});
+const data = await res.json();
+console.log(data.choices[<span class="k">0</span>].message.content);</div>
+
+    <div class="code-block"><span class="c">// Python</span>
+import requests
+r = requests.post(<span class="s">"https://ai.riixgetapis.vercel.app/v1/chat/completions"</span>,
+  headers={<span class="s">"Authorization"</span>: <span class="s">"Bearer riix_sk_xxxxxxxx"</span>},
+  json={<span class="s">"model"</span>: <span class="s">"qwen2.5-0.5b"</span>, <span class="s">"messages"</span>: [{<span class="s">"role"</span>:<span class="s">"user"</span>,<span class="s">"content"</span>:<span class="s">"Halo"</span>}]})
+print(r.json()[<span class="s">"choices"</span>][<span class="k">0</span>][<span class="s">"message"</span>][<span class="s">"content"</span>])</div>
+
+    <div class="code-block"><span class="c">// Kotlin (Android APK)</span>
+val client = OkHttpClient()
+val body = <span class="s">"""{"model":"qwen2.5-0.5b","messages":[{"role":"user","content":"Halo"}]}"""</span>
+  .toRequestBody(<span class="s">"application/json"</span>.toMediaType())
+val req = Request.Builder()
+  .url(<span class="s">"https://ai.riixgetapis.vercel.app/v1/chat/completions"</span>)
+  .addHeader(<span class="s">"Authorization"</span>, <span class="s">"Bearer riix_sk_xxxxxxxx"</span>)
+  .post(body).build()</div>
+  </div>
+
+</div>
+
+<div id="toast"></div>
+
 <script>
-(function () {
-  const DROP = document.getElementById('drop');
-  const INPUT = document.getElementById('file');
-  const CUSTOM = document.getElementById('custom');
-  const BTN = document.getElementById('upload');
-  const STATUS = document.getElementById('status');
-  const RESULT = document.getElementById('result');
-  const PROG = document.getElementById('progress');
-  const BAR = document.getElementById('bar');
+/* ============================================================
+   KONFIG — endpoint terpisah dari console
+   ============================================================ */
+const API_BASE = 'https://ai.riixgetapis.vercel.app/v1';
+const KEYS_API = 'https://ai.riixgetapis.vercel.app/api/keys';
 
-  const ALLOWED = ['.apk','.zip','.7z','.txt','.json','.dll'];
-  const MAX_BYTES = 4 * 1024 * 1024; // 4 MB — Vercel serverless body limit
-  const BASE = location.origin;
+let KEYS = [];
 
-  function setStatus(msg, kind) {
-    STATUS.className = 'status show' + (kind ? ' ' + kind : '');
-    STATUS.textContent = msg;
-  }
-  function clearStatus() {
-    STATUS.className = 'status';
-    STATUS.textContent = '';
-    RESULT.textContent = '';
-    PROG.className = 'progress';
-    BAR.style.width = '0%';
-  }
-  function extOf(name) {
-    const i = name.lastIndexOf('.');
-    return i < 0 ? '' : name.slice(i).toLowerCase();
-  }
-  function sanitize(name) {
-    return name.replace(/[^\w.\-]+/g, '_').slice(0, 64);
-  }
+function esc(s){ return String(s==null?'':s).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c])); }
+function fmtNum(n){ return Number(n||0).toLocaleString('id-ID'); }
 
-  DROP.addEventListener('click', () => INPUT.click());
-  DROP.addEventListener('dragover', (e) => {
-    e.preventDefault();
-    DROP.classList.add('drag');
+let toastTimer;
+function toast(msg, kind){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'show ' + (kind||'');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.className='', 2600);
+}
+
+document.querySelectorAll('[data-copy]').forEach(btn=>{
+  btn.addEventListener('click', async ()=>{
+    const id = btn.dataset.copy;
+    try{
+      await navigator.clipboard.writeText(document.getElementById(id).textContent);
+      btn.classList.add('copied');
+      btn.textContent = '✓';
+      setTimeout(()=>{ btn.classList.remove('copied'); btn.textContent = 'COPY'; }, 1400);
+      toast('Endpoint di-copy', 'ok');
+    }catch(_){ toast('Gagal copy', 'warn'); }
   });
-  DROP.addEventListener('dragleave', () => DROP.classList.remove('drag'));
-  DROP.addEventListener('drop', (e) => {
-    e.preventDefault();
-    DROP.classList.remove('drag');
-    if (e.dataTransfer.files.length) {
-      INPUT.files = e.dataTransfer.files;
-      sync();
-    }
-  });
-  INPUT.addEventListener('change', sync);
+});
 
-  function sync() {
-    clearStatus();
-    const f = INPUT.files[0];
-    if (!f) {
-      BTN.disabled = true;
-      DROP.querySelector('.small').textContent = 'Select your files';
+/* ============================================================
+   LOAD / RENDER KEYS
+   ============================================================ */
+async function loadKeys(){
+  try{
+    const r = await fetch(KEYS_API, {cache:'no-store'});
+    if(!r.ok) throw new Error('HTTP ' + r.status);
+    const data = await r.json();
+    KEYS = Array.isArray(data.keys) ? data.keys : [];
+    renderKeys(); renderStats(); renderTestKeySelect();
+  }catch(err){
+    console.error('loadKeys', err);
+    toast('Gagal load — backend siap?', 'warn');
+    KEYS = []; renderKeys();
+  }
+}
+
+function renderStats(){
+  document.getElementById('sTotal').textContent = KEYS.length;
+  document.getElementById('sActive').textContent = KEYS.filter(k=>k.active).length;
+  document.getElementById('sReqs').textContent = fmtNum(KEYS.reduce((s,k)=>s+(k.requests||0),0));
+  document.getElementById('sTokens').textContent = fmtNum(KEYS.reduce((s,k)=>s+(k.tokens||0),0));
+}
+
+function renderKeys(){
+  const body = document.getElementById('keyBody');
+  document.getElementById('keyCount').textContent = KEYS.length;
+  if(!KEYS.length){
+    body.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--dim)">Belum ada key.</td></tr>';
+    return;
+  }
+  body.innerHTML = KEYS.map(k=>{
+    const masked = k.key.slice(0,14) + '…' + k.key.slice(-6);
+    const statusCls = k.active ? 'ok' : 'warn';
+    const statusTxt = k.active ? 'AKTIF' : 'NONAKTIF';
+    const limit = k.limit >= 999999 ? '∞' : k.limit;
+    const usagePct = k.limit >= 999999 ? 0 : Math.round((k.requests/k.limit)*100);
+
+    return `<tr>
+      <td><b>${esc(k.label||'-')}</b></td>
+      <td><code title="${esc(k.key)}">${esc(masked)}</code></td>
+      <td class="mono">${esc(k.model||'*')}</td>
+      <td class="mono">${limit}/hari</td>
+      <td><span class="badge ${usagePct>90?'warn':usagePct>50?'amber':'cyan'}">${k.requests||0} (${usagePct}%)</span></td>
+      <td><span class="badge ${statusCls}">${statusTxt}</span></td>
+      <td><div class="key-actions">
+        <button data-act="copy" data-key="${esc(k.key)}">📋</button>
+        <button data-act="toggle" data-id="${esc(k.id)}" class="${k.active?'danger':'ok'}">${k.active?'⏸':'▶'}</button>
+        <button data-act="delete" data-id="${esc(k.id)}" class="danger">🗑</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+
+  body.querySelectorAll('[data-act]').forEach(btn=>{
+    btn.addEventListener('click', ()=> handleKeyAction(btn.dataset.act, btn.dataset));
+  });
+}
+
+async function handleKeyAction(act, d){
+  if(act==='copy'){
+    try{ await navigator.clipboard.writeText(d.key); toast('Key di-copy', 'ok'); }
+    catch(_){ toast('Gagal copy', 'warn'); }
+    return;
+  }
+  if(act==='toggle'){
+    await fetch(KEYS_API + '?id=' + encodeURIComponent(d.id), {
+      method:'PATCH', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({toggle:true})
+    }).catch(()=>{});
+    loadKeys();
+    return;
+  }
+  if(act==='delete'){
+    if(!confirm('Hapus key ini? APK yang pakai key ini akan langsung error 401.')) return;
+    await fetch(KEYS_API + '?id=' + encodeURIComponent(d.id), {method:'DELETE'}).catch(()=>{});
+    loadKeys();
+    toast('Key dihapus', 'ok');
+  }
+}
+
+/* ============================================================
+   GENERATE KEY
+   ============================================================ */
+document.getElementById('btnGen').addEventListener('click', async ()=>{
+  const label = document.getElementById('keyLabel').value.trim() || 'key-' + Date.now();
+  const model = document.getElementById('keyModel').value;
+  const limit = parseInt(document.getElementById('keyLimit').value);
+
+  try{
+    const r = await fetch(KEYS_API, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ label, model, limit })
+    });
+    if(!r.ok) throw new Error('HTTP ' + r.status);
+    const data = await r.json();
+    document.getElementById('keyLabel').value = '';
+    toast('✓ Key: ' + data.key.slice(0,18) + '...', 'ok');
+    loadKeys();
+  }catch(err){
+    toast('Gagal: ' + err.message, 'warn');
+  }
+});
+
+/* ============================================================
+   TEST ENDPOINT
+   ============================================================ */
+function renderTestKeySelect(){
+  const sel = document.getElementById('testKey');
+  const active = KEYS.filter(k=>k.active);
+  if(!active.length){
+    sel.innerHTML = '<option value="">— tidak ada key aktif —</option>';
+    return;
+  }
+  sel.innerHTML = active.map(k=>
+    `<option value="${esc(k.key)}">${esc(k.label||'key')} · ${esc(k.key.slice(0,18))}…</option>`
+  ).join('');
+}
+
+document.getElementById('btnTest').addEventListener('click', async ()=>{
+  const key = document.getElementById('testKey').value;
+  if(!key){ toast('Pilih key aktif', 'warn'); return; }
+  const model = document.getElementById('testModel').value.trim() || 'qwen2.5-0.5b';
+  const prompt = document.getElementById('testPrompt').value.trim();
+  if(!prompt){ toast('Prompt kosong', 'warn'); return; }
+
+  const out = document.getElementById('testOutput');
+  out.textContent = '⏳ POST ' + API_BASE + '/chat/completions ...';
+
+  try{
+    const t0 = performance.now();
+    const r = await fetch(API_BASE + '/chat/completions', {
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'Authorization': 'Bearer ' + key
+      },
+      body: JSON.stringify({
+        model, messages:[{role:'user', content:prompt}],
+        max_tokens: 256, temperature: 0.7
+      })
+    });
+    const elapsed = Math.round(performance.now() - t0);
+    const text = await r.text();
+
+    if(!r.ok){
+      out.textContent = '✗ HTTP ' + r.status + ' (' + elapsed + 'ms)\n\n' + text;
+      toast('Gagal ' + r.status, 'warn');
       return;
     }
-    DROP.querySelector('.small').textContent = f.name + '  (' + (f.size/1024).toFixed(1) + ' KB)';
-    if (!ALLOWED.includes(extOf(f.name))) {
-      setStatus('Tipe file tidak didukung. Gunakan: ' + ALLOWED.join(' '), 'err');
-      BTN.disabled = true;
-      return;
+    let data;
+    try{ data = JSON.parse(text); } catch(_){ data = null; }
+    if(data && data.choices && data.choices[0]){
+      out.textContent = '✓ ' + elapsed + 'ms · ' + (data.usage?.total_tokens||'?') + ' tokens\n\n' + data.choices[0].message.content;
+      toast('OK ' + elapsed + 'ms', 'ok');
+    } else {
+      out.textContent = '✓ Raw:\n' + text;
     }
-    if (f.size > MAX_BYTES) {
-      setStatus('Ukuran > 4 MB. Vercel serverless body limit.', 'err');
-      BTN.disabled = true;
-      return;
-    }
-    BTN.disabled = false;
+    loadKeys();
+  }catch(err){
+    out.textContent = '✗ ' + err.message;
+    toast('Network error', 'warn');
   }
+});
 
-  BTN.addEventListener('click', () => {
-    const f = INPUT.files[0];
-    if (!f) return;
-    BTN.disabled = true;
-    PROG.className = 'progress show';
-    BAR.style.width = '0%';
-    RESULT.textContent = '';
-    setStatus('Uploading ' + f.name + ' ...');
+document.getElementById('btnRefresh').addEventListener('click', loadKeys);
 
-    const form = new FormData();
-    form.append('file', f, f.name);
-    form.append('custom', CUSTOM.value.trim());
-
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', '/api/upload');
-    xhr.upload.onprogress = (ev) => {
-      if (ev.lengthComputable) {
-        BAR.style.width = Math.round((ev.loaded / ev.total) * 100) + '%';
-      }
-    };
-    xhr.onload = () => {
-      let res = null;
-      try { res = JSON.parse(xhr.responseText); } catch (_) {}
-      if (xhr.status >= 200 && xhr.status < 300 && res && res.ok) {
-        setStatus('Upload sukses.', 'ok');
-        const custom = (res.custom || sanitize(f.name)).replace(/[#\s]+/g, '_');
-        const target = BASE + '/#' + encodeURIComponent(custom) + '/' + encodeURIComponent(f.name);
-        const a = document.createElement('a');
-        a.href = target;
-        a.textContent = target;
-        RESULT.textContent = 'URL: ';
-        RESULT.appendChild(a);
-        history.replaceState(null, '', '#' + encodeURIComponent(custom) + '/' + encodeURIComponent(f.name));
-      } else {
-        setStatus('Gagal: ' + (res && res.error ? res.error : ('HTTP ' + xhr.status)), 'err');
-      }
-      BTN.disabled = false;
-    };
-    xhr.onerror = () => {
-      setStatus('Network error. Cek endpoint /api/upload.', 'err');
-      BTN.disabled = false;
-    };
-    xhr.send(form);
-  });
-
-  // Deep link handler: #NamaCustom/NamaFile
-  window.addEventListener('load', () => {
-    const h = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
-    if (h && h.includes('/')) {
-      const [custom, name] = h.split('/');
-      CUSTOM.value = custom || '';
-      setStatus('Link: ' + custom + '/' + name + ' — file belum di-upload di sesi ini.', '');
-    }
-  });
-})();
+loadKeys();
+setInterval(loadKeys, 15000);
 </script>
 </body>
-  </html>
+</html>
