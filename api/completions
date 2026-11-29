@@ -1,0 +1,105 @@
+// ============================================================
+// FILE: api/v1/chat/completions.js
+// →  https://ai.riixgetapis.vercel.app/v1/chat/completions
+// Validasi key → forward ke upstream (OpenRouter gratis / Groq / dll)
+// ============================================================
+import { kv } from '@vercel/kv';
+
+const UPSTREAM_URL = 'https://openrouter.ai/api/v1/chat/completions';
+const UPSTREAM_KEY = process.env.UPSTREAM_KEY;
+
+const MODEL_MAP = {
+  'qwen2.5-0.5b': 'qwen/qwen-2.5-0.5b-instruct:free',
+  'qwen2.5-1.5b': 'qwen/qwen-2.5-1.5b-instruct:free',
+  'llama-3.2-1b': 'meta-llama/llama-3.2-1b-instruct:free',
+  'llama-3.2-3b': 'meta-llama/llama-3.2-3b-instruct:free'
+};
+
+export default async function handler(req, res){
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'POST,OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization');
+  if(req.method === 'OPTIONS') return res.status(200).end();
+  if(req.method !== 'POST') return res.status(405).json({ error:{ message:'method not allowed' }});
+
+  /* ==== 1. Ambil key dari header ==== */
+  const auth = req.headers.authorization || '';
+  const token = auth.replace(/^Bearer\s+/i, '').trim();
+  if(!token || !token.startsWith('riix_sk_')){
+    return res.status(401).json({ error:{ message:'Invalid API key format', type:'invalid_request_error' }});
+  }
+
+  /* ==== 2. Cek key di KV ==== */
+  const entry = await kv.get('key:' + token);
+  if(!entry){
+    return res.status(401).json({ error:{ message:'API key not found', type:'invalid_request_error' }});
+  }
+  if(!entry.active){
+    return res.status(403).json({ error:{ message:'API key disabled', type:'invalid_request_error' }});
+  }
+
+  /* ==== 3. Cek limit harian ==== */
+  const today = new Date().toISOString().slice(0,10);
+  const dayKey = `usage:${token}:${today}`;
+  const usedToday = parseInt(await kv.get(dayKey)) || 0;
+  if(usedToday >= entry.limit){
+    return res.status(429).json({ error:{ message:'Daily limit reached ('+entry.limit+')', type:'rate_limit_error' }});
+  }
+
+  /* ==== 4. Parse body, map model ==== */
+  const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
+  const requestedModel = body.model || 'qwen2.5-0.5b';
+  const upstreamModel = MODEL_MAP[requestedModel] || requestedModel;
+
+  /* ==== 5. Validasi model akses ==== */
+  if(entry.model !== '*' && entry.model !== requestedModel){
+    return res.status(403).json({ error:{ message:'Key not allowed for model '+requestedModel, type:'invalid_request_error' }});
+  }
+
+  /* ==== 6. Forward ke upstream ==== */
+  try{
+    const upstreamRes = await fetch(UPSTREAM_URL, {
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'Authorization':'Bearer ' + UPSTREAM_KEY,
+        'HTTP-Referer': 'https://ai.riixgetapis.vercel.app',
+        'X-Title': 'RiiX AI Gateway'
+      },
+      body: JSON.stringify({
+        model: upstreamModel,
+        messages: body.messages,
+        max_tokens: body.max_tokens || 512,
+        temperature: body.temperature ?? 0.7,
+        stream: false
+      })
+    });
+
+    const data = await upstreamRes.json();
+
+    if(!upstreamRes.ok){
+      return res.status(upstreamRes.status).json(data);
+    }
+
+    /* ==== 7. Update usage ==== */
+    const tokensUsed = data.usage?.total_tokens || 0;
+    await kv.incr(dayKey);
+    await kv.expire(dayKey, 86400 * 2);
+    entry.requests = (entry.requests||0) + 1;
+    entry.tokens = (entry.tokens||0) + tokensUsed;
+    await kv.set('key:' + token, entry);
+
+    /* ==== 8. Return format OpenAI ==== */
+    return res.status(200).json({
+      id: 'riix-' + Date.now(),
+      object: 'chat.completion',
+      created: Math.floor(Date.now()/1000),
+      model: requestedModel,
+      choices: data.choices,
+      usage: data.usage
+    });
+
+  }catch(err){
+    return res.status(502).json({ error:{ message:'Upstream error: '+err.message, type:'upstream_error' }});
+  }
+}
